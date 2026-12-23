@@ -375,7 +375,8 @@
 <div class="view" id="view-reportdoc">
   <button class="btn btn-ghost btn-sm no-print" id="btnBackToReports">← Back to reports</button>
   <div style="display:flex;gap:8px;justify-content:flex-end;margin-bottom:10px;" class="no-print">
-    <button class="btn btn-outline btn-sm" id="btnPrintReport">🖨 Print / Save PDF</button>
+    <button class="btn btn-outline btn-sm" id="btnPrintReport">💾 Save as PDF</button>
+    <button class="btn btn-outline btn-sm" id="btnPrintReportBrowser">🖨 Print (browser)</button>
     <button class="btn btn-danger btn-sm" id="btnDeleteReport">Delete report</button>
   </div>
 
@@ -448,6 +449,7 @@
 </div><!-- /appRoot -->
 <div class="toast" id="toast"></div>
 
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
 <script type="module">
 /* ============================================================
    Belvedere Park JFC — Player Development Hub
@@ -1328,11 +1330,48 @@ document.getElementById('btnDeleteReport').addEventListener('click', async ()=>{
   catch(e){ toast('Could not delete'); }
 });
 
-document.getElementById('btnPrintReport').addEventListener('click', ()=>{
+function syncReportPrintText(){
   document.getElementById('rdStrengthsPrint').textContent = document.getElementById('rdStrengths').value.trim() || '—';
   document.getElementById('rdAreasPrint').textContent = document.getElementById('rdAreas').value.trim() || '—';
   document.getElementById('rdSummaryPrint').textContent = document.getElementById('rdSummary').value.trim() || '—';
+}
+
+document.getElementById('btnPrintReportBrowser').addEventListener('click', ()=>{
+  syncReportPrintText();
   window.print();
+});
+
+document.getElementById('btnPrintReport').addEventListener('click', async ()=>{
+  syncReportPrintText();
+  const btn = document.getElementById('btnPrintReport');
+  const printArea = document.getElementById('printArea');
+  const noPrintEls = Array.from(printArea.querySelectorAll('.no-print'));
+  const printOnlyEls = Array.from(printArea.querySelectorAll('.print-only'));
+  const prevDisplay = noPrintEls.map(el => el.style.display);
+  const prevPrintOnlyDisplay = printOnlyEls.map(el => el.style.display);
+  btn.disabled = true;
+  const origLabel = btn.textContent;
+  btn.textContent = 'Generating PDF…';
+  // Switch the report into its print layout before capturing
+  noPrintEls.forEach(el => el.style.display = 'none');
+  printOnlyEls.forEach(el => el.style.display = 'block');
+  const playerName = (document.getElementById('rdPlayerName')?.textContent || 'Player').trim();
+  const fileName = 'Report - ' + playerName.replace(/[^a-z0-9 \-]/gi, '').trim() + '.pdf';
+  try{
+    await html2pdf().set({
+      margin: 10,
+      filename: fileName,
+      html2canvas: { scale: 2, useCORS: true },
+      jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+    }).from(printArea).save();
+  }catch(e){
+    toast('Could not generate PDF — try the "Print (browser)" option instead');
+  }finally{
+    noPrintEls.forEach((el, i) => el.style.display = prevDisplay[i]);
+    printOnlyEls.forEach((el, i) => el.style.display = prevPrintOnlyDisplay[i]);
+    btn.disabled = false;
+    btn.textContent = origLabel;
+  }
 });
 </script>
 </body>
