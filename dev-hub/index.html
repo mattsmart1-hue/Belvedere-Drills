@@ -1,0 +1,1339 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Belvedere Park JFC — Player Development Hub</title>
+<link rel="icon" href="data:,">
+<style>
+  :root{
+    --red:#a4133c;
+    --red-dark:#7a0e2d;
+    --black:#111213;
+    --ink:#1b1c1e;
+    --paper:#faf8f6;
+    --card:#ffffff;
+    --line:#e7e2dd;
+    --muted:#6b6560;
+    --gold:#c9a24b;
+    --good:#2e7d32;
+    --warn:#b8860b;
+    --bad:#b3261e;
+    --radius:14px;
+    --shadow:0 2px 10px rgba(17,18,19,0.06), 0 10px 30px rgba(17,18,19,0.05);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;background:var(--paper);color:var(--ink);}
+  body{min-height:100vh;}
+  img{max-width:100%;}
+  button{font-family:inherit;cursor:pointer;}
+  input,textarea,select{font-family:inherit;}
+
+  /* ---------- Header ---------- */
+  .app-header{
+    position:sticky;top:0;z-index:40;
+    background:linear-gradient(180deg,var(--black),#000);
+    color:#fff;
+    display:flex;align-items:center;gap:14px;
+    padding:12px 16px;
+    box-shadow:0 2px 14px rgba(0,0,0,.25);
+  }
+  .crest{width:44px;height:44px;border-radius:10px;object-fit:cover;flex:0 0 auto;box-shadow:0 0 0 2px rgba(255,255,255,.12);}
+  .brand{display:flex;flex-direction:column;line-height:1.15;min-width:0;}
+  .brand .club{font-weight:800;font-size:15px;letter-spacing:.2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .brand .sub{font-size:11.5px;color:#d9b3bf;font-weight:600;letter-spacing:.4px;text-transform:uppercase;}
+  .header-spacer{flex:1;}
+  .header-status{font-size:12px;color:#c9c9c9;display:flex;align-items:center;gap:6px;}
+  .dot{width:7px;height:7px;border-radius:50%;background:#555;}
+  .dot.on{background:#4caf50;box-shadow:0 0 6px #4caf50;}
+  .dot.off{background:#b3261e;}
+
+  /* ---------- Nav tabs ---------- */
+  .tabbar{
+    position:sticky;top:68px;z-index:39;
+    display:flex;gap:4px;background:#fff;border-bottom:1px solid var(--line);
+    padding:6px 10px;overflow-x:auto;
+  }
+  .tab-btn{
+    border:none;background:transparent;padding:9px 14px;border-radius:999px;
+    font-size:13.5px;font-weight:700;color:var(--muted);white-space:nowrap;
+    transition:all .15s;
+  }
+  .tab-btn.active{background:var(--red);color:#fff;}
+  .tab-btn:not(.active):hover{background:#f3eeea;color:var(--ink);}
+
+  .view{display:none;padding:16px;max-width:980px;margin:0 auto;}
+  .view.active{display:block;animation:fade .18s ease;}
+  @keyframes fade{from{opacity:0;transform:translateY(4px);}to{opacity:1;transform:translateY(0);}}
+
+  /* ---------- Generic UI ---------- */
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);}
+  .section-title{font-size:17px;font-weight:800;margin:4px 0 12px;display:flex;align-items:center;justify-content:space-between;gap:10px;}
+  .section-title .hint{font-size:12px;font-weight:600;color:var(--muted);}
+  .btn{
+    border:none;border-radius:10px;padding:10px 16px;font-weight:700;font-size:13.5px;
+    display:inline-flex;align-items:center;gap:6px;
+  }
+  .btn-primary{background:var(--red);color:#fff;}
+  .btn-primary:hover{background:var(--red-dark);}
+  .btn-outline{background:#fff;color:var(--ink);border:1.5px solid var(--line);}
+  .btn-outline:hover{border-color:var(--red);color:var(--red);}
+  .btn-ghost{background:transparent;color:var(--muted);padding:8px 10px;}
+  .btn-ghost:hover{color:var(--ink);}
+  .btn-sm{padding:7px 11px;font-size:12.5px;border-radius:8px;}
+  .btn-danger{background:#fff;color:var(--bad);border:1.5px solid #f1c6c2;}
+  .btn-danger:hover{background:#fdecea;}
+  .btn:disabled{opacity:.5;cursor:not-allowed;}
+
+  .field{margin-bottom:12px;}
+  .field label{display:block;font-size:12px;font-weight:700;color:var(--muted);margin-bottom:5px;text-transform:uppercase;letter-spacing:.3px;}
+  .field input[type=text],.field input[type=date],.field input[type=number],.field select,.field textarea{
+    width:100%;padding:10px 11px;border:1.5px solid var(--line);border-radius:9px;font-size:14px;background:#fff;color:var(--ink);
+  }
+  .field textarea{resize:vertical;min-height:70px;}
+  .field input:focus,.field select:focus,.field textarea:focus{outline:none;border-color:var(--red);}
+  .row{display:flex;gap:10px;flex-wrap:wrap;}
+  .row > .field{flex:1;min-width:140px;}
+
+  .empty{padding:30px 16px;text-align:center;color:var(--muted);font-size:13.5px;}
+  .empty .big{font-size:30px;display:block;margin-bottom:6px;}
+
+  .modal-backdrop{
+    position:fixed;inset:0;background:rgba(10,8,8,.55);z-index:100;
+    display:flex;align-items:flex-end;justify-content:center;
+  }
+  @media(min-width:640px){.modal-backdrop{align-items:center;}}
+  .modal{
+    background:#fff;width:100%;max-width:520px;max-height:92vh;overflow-y:auto;
+    border-radius:16px 16px 0 0;padding:18px;animation:up .18s ease;
+  }
+  @media(min-width:640px){.modal{border-radius:16px;}}
+  @keyframes up{from{transform:translateY(16px);opacity:.4;}to{transform:translateY(0);opacity:1;}}
+  .modal-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;}
+  .modal-head h3{margin:0;font-size:17px;}
+  .close-x{background:none;border:none;font-size:20px;color:var(--muted);padding:4px 8px;}
+
+  .rating-scale{display:flex;gap:6px;}
+  .rating-scale button{
+    flex:1;border:1.5px solid var(--line);background:#fff;border-radius:9px;padding:9px 0;font-weight:800;font-size:14px;color:var(--muted);
+  }
+  .rating-scale button.sel{background:var(--red);border-color:var(--red);color:#fff;}
+
+  /* ---------- Squad view ---------- */
+  .squad-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px;}
+  .player-card{padding:14px;cursor:pointer;transition:transform .12s,box-shadow .12s;}
+  .player-card:hover{transform:translateY(-2px);box-shadow:0 6px 18px rgba(17,18,19,.1);}
+  .pc-top{display:flex;align-items:center;gap:10px;}
+  .avatar{
+    width:42px;height:42px;border-radius:50%;background:linear-gradient(135deg,var(--red),var(--red-dark));
+    color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:15px;flex:0 0 auto;
+  }
+  .pc-name{font-weight:800;font-size:15px;}
+  .pc-meta{font-size:12px;color:var(--muted);margin-top:1px;}
+  .pc-stats{display:flex;gap:14px;margin-top:12px;font-size:11.5px;color:var(--muted);}
+  .pc-stats b{display:block;font-size:14px;color:var(--ink);}
+  .badge{display:inline-block;font-size:10.5px;font-weight:800;padding:2px 8px;border-radius:999px;background:#f3eeea;color:var(--muted);text-transform:uppercase;letter-spacing:.3px;}
+  .badge.on{background:#e9f5ea;color:var(--good);}
+  .badge.off{background:#f3eeea;color:var(--muted);}
+
+  /* ---------- Player detail ---------- */
+  .pd-header{display:flex;align-items:center;gap:14px;margin-bottom:16px;flex-wrap:wrap;}
+  .pd-avatar{width:60px;height:60px;border-radius:50%;background:linear-gradient(135deg,var(--red),var(--red-dark));color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:22px;}
+  .pd-name{font-size:21px;font-weight:800;}
+  .pd-meta{font-size:13px;color:var(--muted);margin-top:2px;}
+  .pd-grid{display:grid;grid-template-columns:1fr;gap:14px;}
+  @media(min-width:760px){.pd-grid{grid-template-columns:1.1fr 1fr;}}
+  .pad{padding:16px;}
+
+  .entry-row{border-top:1px solid var(--line);padding:11px 0;}
+  .entry-row:first-child{border-top:none;}
+  .entry-row .erow-top{display:flex;justify-content:space-between;align-items:baseline;gap:10px;}
+  .erow-date{font-weight:700;font-size:13px;}
+  .erow-notes{font-size:13px;color:var(--ink);margin-top:5px;line-height:1.45;}
+  .erow-ratings{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap;}
+  .pill{font-size:10.5px;font-weight:800;padding:2.5px 8px;border-radius:999px;background:#f3eeea;color:var(--ink);}
+  .erow-coach{font-size:11px;color:var(--muted);}
+  .erow-actions{display:flex;gap:4px;}
+  .icon-btn{background:none;border:none;color:var(--muted);font-size:14px;padding:3px 6px;border-radius:6px;}
+  .icon-btn:hover{color:var(--red);background:#fdf1f3;}
+
+  .goal-row{display:flex;align-items:flex-start;gap:10px;border-top:1px solid var(--line);padding:10px 0;}
+  .goal-row:first-child{border-top:none;}
+  .goal-check{width:22px;height:22px;border-radius:50%;border:2px solid var(--line);flex:0 0 auto;display:flex;align-items:center;justify-content:center;font-size:12px;color:#fff;margin-top:1px;}
+  .goal-check.achieved{background:var(--good);border-color:var(--good);}
+  .goal-check.dropped{background:var(--muted);border-color:var(--muted);}
+  .goal-text{font-size:13.5px;flex:1;}
+  .goal-text.done{text-decoration:line-through;color:var(--muted);}
+  .goal-sub{font-size:11px;color:var(--muted);margin-top:2px;}
+
+  /* ---------- Radar chart ---------- */
+  .radar-wrap{display:flex;flex-direction:column;align-items:center;gap:8px;}
+  .radar-legend{display:flex;gap:14px;flex-wrap:wrap;justify-content:center;font-size:11.5px;color:var(--muted);}
+  .radar-legend span{display:inline-flex;align-items:center;gap:5px;}
+  .swatch{width:10px;height:10px;border-radius:3px;display:inline-block;}
+
+  .stat-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:8px;margin-top:10px;}
+  .stat-tile{background:#f7f4f1;border-radius:10px;padding:10px;text-align:center;}
+  .stat-tile .n{font-size:19px;font-weight:800;}
+  .stat-tile .l{font-size:10.5px;color:var(--muted);text-transform:uppercase;font-weight:700;letter-spacing:.3px;margin-top:2px;}
+
+  /* ---------- Reports ---------- */
+  .report-list-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;border-top:1px solid var(--line);}
+  .report-list-row:first-child{border-top:none;}
+  .rl-name{font-weight:700;font-size:13.5px;}
+  .rl-meta{font-size:11.5px;color:var(--muted);}
+
+  .report-doc{background:#fff;}
+  .report-doc .rd-head{
+    background:linear-gradient(135deg,var(--black),#1a1a1a);color:#fff;padding:26px 24px;border-radius:14px 14px 0 0;
+    display:flex;align-items:center;gap:16px;
+  }
+  .rd-head img{width:58px;height:58px;border-radius:10px;}
+  .rd-head .rd-club{font-size:12.5px;color:#e3b8c5;font-weight:700;text-transform:uppercase;letter-spacing:.5px;}
+  .rd-head .rd-title{font-size:21px;font-weight:800;margin-top:2px;}
+  .rd-head .rd-season{font-size:12.5px;color:#cfcfcf;margin-top:3px;}
+  .rd-body{padding:22px 24px;}
+  .rd-section{margin-bottom:20px;}
+  .rd-section h4{font-size:12.5px;text-transform:uppercase;letter-spacing:.5px;color:var(--red);font-weight:800;margin:0 0 8px;border-bottom:2px solid var(--line);padding-bottom:6px;}
+  .rd-text{font-size:13.5px;line-height:1.6;white-space:pre-wrap;}
+  .rd-text.placeholder{color:var(--muted);font-style:italic;}
+  .rd-two-col{display:grid;grid-template-columns:1fr;gap:18px;}
+  @media(min-width:680px){.rd-two-col{grid-template-columns:1fr 1fr;}}
+  .bar-row{display:flex;align-items:center;gap:8px;margin-bottom:9px;}
+  .bar-row .bl{width:76px;font-size:11.5px;font-weight:700;color:var(--muted);flex:0 0 auto;}
+  .bar-track{flex:1;background:#f0ebe6;border-radius:6px;height:10px;overflow:hidden;}
+  .bar-fill{height:100%;border-radius:6px;background:linear-gradient(90deg,var(--red),var(--gold));}
+  .bar-val{width:28px;text-align:right;font-size:11.5px;font-weight:800;flex:0 0 auto;}
+
+  .signoff{display:flex;justify-content:space-between;margin-top:26px;padding-top:14px;border-top:1px solid var(--line);font-size:11.5px;color:var(--muted);}
+
+  @media print{
+    body *{visibility:hidden;}
+    #printArea, #printArea *{visibility:visible;}
+    #printArea{position:absolute;top:0;left:0;width:100%;}
+    .app-header,.tabbar,.no-print{display:none!important;}
+    .report-doc{box-shadow:none;border:none;}
+    .print-only{display:block!important;}
+  }
+
+  .toast{
+    position:fixed;bottom:18px;left:50%;transform:translateX(-50%);
+    background:var(--ink);color:#fff;padding:10px 18px;border-radius:999px;font-size:13px;font-weight:600;
+    z-index:200;box-shadow:0 6px 20px rgba(0,0,0,.25);opacity:0;pointer-events:none;transition:opacity .2s, transform .2s;
+  }
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(-4px);}
+
+  .signin-wall{padding:60px 20px;text-align:center;color:var(--muted);}
+  .fab-add{position:fixed;right:18px;bottom:18px;z-index:30;}
+  .fab-add .btn{box-shadow:0 8px 20px rgba(164,19,60,.35);border-radius:999px;padding:13px 20px;}
+
+  select.cat-season{width:auto;display:inline-block;}
+  .small-muted{font-size:12px;color:var(--muted);}
+  .link-btn{background:none;border:none;color:var(--red);font-weight:700;font-size:12.5px;padding:0;}
+  hr.sep{border:none;border-top:1px solid var(--line);margin:16px 0;}
+</style>
+</head>
+<body>
+
+<!-- ============ LOGIN GATE ============ -->
+<div id="loginGate" style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;background:linear-gradient(160deg,#111213,#2a0f17);">
+  <div class="card pad" style="max-width:380px;width:100%;">
+    <div style="display:flex;flex-direction:column;align-items:center;gap:10px;margin-bottom:18px;">
+      <img id="crestImgLogin" alt="Belvedere Park JFC crest" style="width:64px;height:64px;border-radius:14px;">
+      <div style="text-align:center;">
+        <div style="font-weight:800;font-size:16px;">Belvedere Park Junior FC</div>
+        <div style="font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.4px;font-weight:700;">Player Development Hub</div>
+      </div>
+    </div>
+    <div id="loginError" class="small-muted" style="display:none;color:var(--bad);background:#fdecea;padding:8px 10px;border-radius:8px;margin-bottom:10px;"></div>
+    <form id="loginForm">
+      <div class="field"><label>Email</label><input type="email" id="liEmail" required autocomplete="username"></div>
+      <div class="field"><label>Password</label><input type="password" id="liPassword" required autocomplete="current-password"></div>
+      <button type="submit" class="btn btn-primary" style="width:100%;justify-content:center;" id="loginBtn">Sign in</button>
+    </form>
+    <button class="link-btn" id="btnForgotPassword" style="margin-top:12px;display:block;">Forgot password?</button>
+    <hr class="sep">
+    <div class="small-muted">Accounts are set up by Matt for each coach. If you don't have one yet, ask him to add you in Firebase, or use the link he sends you.</div>
+  </div>
+</div>
+
+<!-- ============ NAME SETUP (first login) ============ -->
+<div class="modal-backdrop" id="nameSetupModal" style="display:none;">
+  <div class="modal">
+    <div class="modal-head"><h3>Welcome!</h3></div>
+    <p class="small-muted">First time signing in — what name should show against the reviews you log?</p>
+    <div class="field"><label>Your name</label><input type="text" id="nsName" placeholder="e.g. Dave Clarke"></div>
+    <div class="row" style="justify-content:flex-end;"><button class="btn btn-primary" id="nsSave">Continue</button></div>
+  </div>
+</div>
+
+<div id="appRoot" style="display:none;">
+<div class="app-header">
+  <img class="crest" id="crestImg" alt="Belvedere Park JFC crest">
+  <div class="brand">
+    <div class="club">Belvedere Park Junior FC</div>
+    <div class="sub">Player Development Hub</div>
+  </div>
+  <div class="header-spacer"></div>
+  <button class="btn btn-ghost btn-sm no-print" id="whoAmI" style="color:#d9b3bf;margin-right:4px;" title="Click to reset your password"></button>
+  <button class="btn btn-ghost btn-sm no-print" id="btnSignOut" style="color:#d9b3bf;">Sign out</button>
+</div>
+
+<div class="tabbar">
+  <button class="tab-btn active" data-tab="squad">Squad</button>
+  <button class="tab-btn" data-tab="player" id="playerTabBtn" style="display:none;">Player</button>
+  <button class="tab-btn" data-tab="reports">End of Season Reports</button>
+</div>
+
+<!-- ============ SQUAD VIEW ============ -->
+<div class="view active" id="view-squad">
+  <div class="section-title">Squad
+    <button class="btn btn-primary btn-sm no-print" id="btnAddPlayer">+ Add player</button>
+  </div>
+  <div id="squadGrid" class="squad-grid"></div>
+  <div id="squadEmpty" class="empty" style="display:none;">
+    <span class="big">⚽</span>
+    No players yet — add your first squad member to start logging development.
+  </div>
+</div>
+
+<!-- ============ PLAYER DETAIL VIEW ============ -->
+<div class="view" id="view-player">
+  <button class="btn btn-ghost btn-sm no-print" id="btnBackToSquad">← Back to squad</button>
+  <div class="pd-header" id="pdHeader"></div>
+
+  <div class="pd-grid">
+    <div class="card pad">
+      <div class="section-title">Monthly review
+        <span class="hint">1 = needs work · 5 = excellent</span>
+      </div>
+      <div class="small-muted" id="efExistingNote" style="display:none;margin:-4px 0 12px;"></div>
+      <form id="entryForm">
+        <div class="row">
+          <div class="field"><label>Month</label><input type="month" id="efMonth" required></div>
+        </div>
+        <div id="entryRatingFields"></div>
+        <div class="field"><label>Feedback for this month</label><textarea id="efNotes" rows="4" placeholder="Summarise the month: strengths shown, things to work on, effort &amp; attitude, progress since last month..."></textarea></div>
+        <button type="submit" class="btn btn-primary" id="efSubmitBtn">Save monthly review</button>
+        <button type="button" class="btn btn-ghost btn-sm" id="efCancelEdit" style="display:none;">Cancel edit</button>
+      </form>
+    </div>
+
+    <div class="card pad">
+      <div class="section-title">Ability snapshot</div>
+      <div id="playerRadarWrap" class="radar-wrap"></div>
+      <div class="stat-tiles" id="playerStatTiles"></div>
+    </div>
+  </div>
+
+  <hr class="sep">
+
+  <div class="pd-grid">
+    <div class="card pad">
+      <div class="section-title">Monthly reviews <span class="hint" id="entryCountHint"></span></div>
+      <div id="entryList"></div>
+      <div id="entryEmpty" class="empty" style="display:none;"><span class="big">📋</span>No monthly reviews logged yet.</div>
+    </div>
+
+    <div class="card pad">
+      <div class="section-title">Goals
+        <button class="btn btn-outline btn-sm no-print" id="btnAddGoal">+ Add goal</button>
+      </div>
+      <div id="goalList"></div>
+      <div id="goalEmpty" class="empty" style="display:none;"><span class="big">🎯</span>No goals set yet.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ REPORTS VIEW ============ -->
+<div class="view" id="view-reports">
+  <div class="section-title">End of season reports</div>
+
+  <div class="card pad" style="margin-bottom:16px;">
+    <div class="section-title" style="font-size:14.5px;margin-bottom:10px;">Generate a new report</div>
+    <div class="row">
+      <div class="field"><label>Player</label><select id="repPlayerSelect"></select></div>
+      <div class="field"><label>Season / period label</label><input type="text" id="repSeasonLabel" placeholder="e.g. 2026/27 Season"></div>
+    </div>
+    <div class="row">
+      <div class="field"><label>From month</label><input type="month" id="repFrom"></div>
+      <div class="field"><label>To month</label><input type="month" id="repTo"></div>
+    </div>
+    <button class="btn btn-primary" id="btnGenerateReport">Generate report</button>
+    <div class="small-muted" style="margin-top:8px;">Pulls every monthly review logged for this player in the range — ratings, trends and goals — into an editable report you finish and print.</div>
+  </div>
+
+  <div class="card">
+    <div class="section-title" style="padding:14px 14px 0;font-size:14.5px;">Saved reports</div>
+    <div id="reportList"></div>
+    <div id="reportEmpty" class="empty" style="display:none;"><span class="big">📄</span>No reports generated yet.</div>
+  </div>
+</div>
+
+<!-- ============ REPORT EDITOR/VIEW (full screen overlay) ============ -->
+<div class="view" id="view-reportdoc">
+  <button class="btn btn-ghost btn-sm no-print" id="btnBackToReports">← Back to reports</button>
+  <div style="display:flex;gap:8px;justify-content:flex-end;margin-bottom:10px;" class="no-print">
+    <button class="btn btn-outline btn-sm" id="btnPrintReport">🖨 Print / Save PDF</button>
+    <button class="btn btn-danger btn-sm" id="btnDeleteReport">Delete report</button>
+  </div>
+
+  <div id="printArea">
+  <div class="card report-doc">
+    <div class="rd-head">
+      <img id="rdCrest" alt="crest">
+      <div>
+        <div class="rd-club">Belvedere Park Junior FC</div>
+        <div class="rd-title" id="rdPlayerName">Player name</div>
+        <div class="rd-season" id="rdSeasonMeta">Season</div>
+      </div>
+    </div>
+    <div class="rd-body">
+
+      <div class="rd-two-col">
+        <div>
+          <h4>Ability profile</h4>
+          <div id="rdRadarWrap" class="radar-wrap"></div>
+        </div>
+        <div>
+          <h4>Average ratings this period</h4>
+          <div id="rdBars"></div>
+          <div class="stat-tiles" id="rdStatTiles"></div>
+        </div>
+      </div>
+
+      <div class="rd-section">
+        <h4>Strengths</h4>
+        <textarea class="no-print" id="rdStrengths" rows="3" placeholder="e.g. Composed on the ball, strong in 1v1 duels, reads the game well for their age..."></textarea>
+        <div class="rd-text print-only" id="rdStrengthsPrint" style="display:none;"></div>
+      </div>
+
+      <div class="rd-section">
+        <h4>Areas to develop</h4>
+        <textarea class="no-print" id="rdAreas" rows="3" placeholder="e.g. Weaker foot finishing, decision making under pressure..."></textarea>
+        <div class="rd-text print-only" id="rdAreasPrint" style="display:none;"></div>
+      </div>
+
+      <div class="rd-section">
+        <h4>Coach summary</h4>
+        <textarea class="no-print" id="rdSummary" rows="4" placeholder="Overall narrative for parents/player — effort, attitude, progress across the season and what to focus on next."></textarea>
+        <div class="rd-text print-only" id="rdSummaryPrint" style="display:none;"></div>
+      </div>
+
+      <div class="rd-section">
+        <h4>Goals this period</h4>
+        <div id="rdGoals"></div>
+      </div>
+
+      <div class="rd-section no-print">
+        <h4>Monthly reviews included</h4>
+        <div id="rdEntries" style="max-height:220px;overflow-y:auto;"></div>
+      </div>
+
+      <div class="signoff">
+        <span id="rdCoachName">Coach</span>
+        <span id="rdDate"></span>
+      </div>
+    </div>
+  </div>
+  </div>
+
+  <div style="margin-top:14px;" class="no-print">
+    <button class="btn btn-primary" id="btnSaveReport">Save report</button>
+  </div>
+</div>
+
+<div class="fab-add no-print" id="fabPlayerLog" style="display:none;"></div>
+</div><!-- /appRoot -->
+<div class="toast" id="toast"></div>
+
+<script type="module">
+/* ============================================================
+   Belvedere Park JFC — Player Development Hub
+   ============================================================ */
+
+const LOGO_SRC = "data:image/jpeg;base64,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";
+document.getElementById('crestImg').src = LOGO_SRC;
+document.getElementById('rdCrest').src = LOGO_SRC;
+
+const CATS = [
+  {key:'technical', label:'Technical', color:'#a4133c'},
+  {key:'tactical',  label:'Tactical',  color:'#c9a24b'},
+  {key:'physical',  label:'Physical',  color:'#2e7d32'},
+  {key:'mental',    label:'Mental',    color:'#1565c0'},
+  {key:'attitude',  label:'Attitude',  color:'#6a1b9a'}
+];
+
+let db = null, userCap = null, myId = null, canEdit = false, myName = 'Coach';
+let players = [];
+let entries = [];   // for selected player
+let goals = [];      // for selected player
+let reports = [];    // all
+let unsubEntries = null, unsubGoals = null, unsubPlayers = null, unsubReports = null;
+let selectedPlayerId = null;
+let currentReportId = null;
+let pendingReportData = null; // computed stats for a not-yet-saved report
+
+function toast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toast._h);
+  toast._h = setTimeout(()=>t.classList.remove('show'), 2200);
+}
+
+function escapeHtml(s){
+  return String(s==null?'':s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function initials(name){
+  return (name||'?').trim().split(/\s+/).map(p=>p[0]).slice(0,2).join('').toUpperCase();
+}
+function fmtDate(d){
+  if(!d) return '';
+  try{ const dt = new Date(d+'T00:00:00'); return dt.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}); }catch(e){ return d; }
+}
+function todayISO(){ return new Date().toISOString().slice(0,10); }
+function currentMonthISO(){ return new Date().toISOString().slice(0,7); }
+function fmtMonth(ym){
+  if(!ym) return '';
+  const [y,m] = ym.split('-').map(Number);
+  if(!y||!m) return ym;
+  return new Date(y, m-1, 1).toLocaleDateString('en-GB',{month:'long',year:'numeric'});
+}
+function avg(arr){ if(!arr.length) return 0; return arr.reduce((a,b)=>a+b,0)/arr.length; }
+function round1(n){ return Math.round(n*10)/10; }
+
+/* ================= Firebase ================= */
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import {
+  getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut,
+  sendPasswordResetEmail
+} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import {
+  getFirestore, collection, doc, setDoc, updateDoc, deleteDoc, getDoc, getDocs,
+  onSnapshot, query, where
+} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+
+// ---- Paste your project's Firebase config below ----
+const firebaseConfig = {
+  apiKey: "FIREBASE_API_KEY",
+  authDomain: "FIREBASE_AUTH_DOMAIN",
+  projectId: "FIREBASE_PROJECT_ID",
+  storageBucket: "FIREBASE_STORAGE_BUCKET",
+  messagingSenderId: "FIREBASE_MESSAGING_SENDER_ID",
+  appId: "FIREBASE_APP_ID"
+};
+
+const fbApp = initializeApp(firebaseConfig);
+const auth = getAuth(fbApp);
+const fstore = getFirestore(fbApp);
+
+/* ---- Thin adapter so the rest of the app can use the same
+   db.collection(...)/db.doc(...) calls it always has ---- */
+function makeDb(){
+  function wrapDocRef(ref){
+    return {
+      id: ref.id,
+      set: (data)=> setDoc(ref, data),
+      update: (data)=> updateDoc(ref, data),
+      delete: ()=> deleteDoc(ref),
+      get: async ()=>{ const s = await getDoc(ref); return { exists: s.exists(), data: ()=>s.data(), id: s.id }; }
+    };
+  }
+  function wrapQuery(path, wheres){
+    let base = collection(fstore, path);
+    let q = base;
+    wheres.forEach(w=>{ q = query(q, where(w[0], w[1], w[2])); });
+    return {
+      onSnapshot(cb, errcb){
+        return onSnapshot(q, snap=>{
+          cb({ docs: snap.docs.map(d=>({ id:d.id, data:()=>d.data() })) });
+        }, errcb||(()=>{}));
+      },
+      async get(){
+        const snap = await getDocs(q);
+        return { docs: snap.docs.map(d=>({ id:d.id, data:()=>d.data() })) };
+      }
+    };
+  }
+  return {
+    collection(path){
+      return {
+        doc(id){
+          const ref = id ? doc(fstore, path, id) : doc(collection(fstore, path));
+          return wrapDocRef(ref);
+        },
+        where(field, op, val){ return wrapQuery(path, [[field, op, val]]); },
+        onSnapshot(cb, errcb){ return wrapQuery(path, []).onSnapshot(cb, errcb); },
+        async get(){ return wrapQuery(path, []).get(); }
+      };
+    },
+    doc(path){
+      const parts = path.split('/');
+      const ref = doc(fstore, parts[0], parts[1]);
+      return wrapDocRef(ref);
+    }
+  };
+}
+
+function makeUserCap(uid){
+  return {
+    id: async ()=> uid,
+    canEdit: async ()=> true,
+    me: async ()=> ({ id: uid }),
+    profiles: async (ids)=>{
+      const out = {};
+      await Promise.all(ids.map(async id=>{
+        try{
+          const s = await getDoc(doc(fstore, 'coaches', id));
+          out[id] = s.exists() ? { name: s.data().name || 'Coach' } : { name:'Coach' };
+        }catch(e){ out[id] = { name:'Coach' }; }
+      }));
+      return out;
+    }
+  };
+}
+
+/* ---------------- Auth / login flow ---------------- */
+function showApp(){
+  document.getElementById('loginGate').style.display='none';
+  document.getElementById('appRoot').style.display='block';
+}
+function showLogin(){
+  document.getElementById('appRoot').style.display='none';
+  document.getElementById('loginGate').style.display='flex';
+}
+
+document.getElementById('loginForm').addEventListener('submit', async (e)=>{
+  e.preventDefault();
+  const email = document.getElementById('liEmail').value.trim();
+  const pw = document.getElementById('liPassword').value;
+  const errEl = document.getElementById('loginError');
+  errEl.style.display='none';
+  const btn = document.getElementById('loginBtn');
+  btn.disabled = true; btn.textContent = 'Signing in…';
+  try{
+    await signInWithEmailAndPassword(auth, email, pw);
+  }catch(err){
+    errEl.textContent = err.code==='auth/invalid-credential' || err.code==='auth/wrong-password' || err.code==='auth/user-not-found'
+      ? 'Email or password not recognised — check with Matt if you\'re not sure.'
+      : 'Could not sign in: ' + (err.message||err.code);
+    errEl.style.display='block';
+  }
+  btn.disabled = false; btn.textContent = 'Sign in';
+});
+
+document.getElementById('btnForgotPassword').addEventListener('click', async ()=>{
+  const email = document.getElementById('liEmail').value.trim();
+  if(!email){ toast('Enter your email above first'); return; }
+  try{
+    await sendPasswordResetEmail(auth, email);
+    toast('Password reset email sent');
+  }catch(err){ toast('Could not send reset email'); }
+});
+
+document.getElementById('btnSignOut').addEventListener('click', ()=> signOut(auth));
+document.getElementById('whoAmI').addEventListener('click', async ()=>{
+  const user = auth.currentUser;
+  if(!user || !user.email) return;
+  if(!confirm('Send a password reset link to '+user.email+'?')) return;
+  try{ await sendPasswordResetEmail(auth, user.email); toast('Reset email sent to '+user.email); }
+  catch(e){ toast('Could not send reset email'); }
+});
+
+async function ensureCoachProfile(user){
+  const ref = doc(fstore, 'coaches', user.uid);
+  const snap = await getDoc(ref);
+  if(snap.exists() && snap.data().name){
+    myName = snap.data().name;
+    return;
+  }
+  // first login: ask for a display name
+  await new Promise(resolve=>{
+    const modal = document.getElementById('nameSetupModal');
+    modal.style.display='flex';
+    document.getElementById('nsSave').onclick = async ()=>{
+      const name = document.getElementById('nsName').value.trim() || (user.email||'Coach').split('@')[0];
+      await setDoc(ref, { name, email: user.email||null, createdAt: Date.now() }, { merge:true });
+      myName = name;
+      modal.style.display='none';
+      resolve();
+    };
+  });
+}
+
+onAuthStateChanged(auth, async (user)=>{
+  if(!user){
+    db = null; userCap = null; myId = null; canEdit = false;
+    showLogin();
+    return;
+  }
+  myId = user.uid;
+  canEdit = true;
+  db = makeDb();
+  userCap = makeUserCap(user.uid);
+  await ensureCoachProfile(user);
+  document.getElementById('whoAmI').textContent = myName;
+  showApp();
+  subscribePlayers();
+  subscribeReports();
+});
+
+/* ---------------- App bootstrap (UI only, no data yet) ---------------- */
+(function initUI(){
+  document.getElementById('crestImgLogin').src = LOGO_SRC;
+  document.getElementById('efMonth').value = currentMonthISO();
+  document.getElementById('repFrom').value = currentMonthISO();
+  document.getElementById('repTo').value = currentMonthISO();
+  buildEntryRatingFields();
+  renderSquad();
+  renderReportsPlayerSelect();
+})();
+/* ---------------- Tabs / navigation ---------------- */
+function showView(name){
+  document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+  document.getElementById('view-'+name).classList.add('active');
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.toggle('active', b.dataset.tab===name));
+  if(name !== 'reportdoc'){
+    document.querySelectorAll('.tab-btn').forEach(b=>{
+      if(b.dataset.tab==='reportdoc') return;
+    });
+  }
+  document.getElementById('fabPlayerLog').style.display = 'none';
+}
+document.querySelectorAll('.tab-btn').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    const t = btn.dataset.tab;
+    if(t==='squad'){ showView('squad'); }
+    else if(t==='player'){ showView('player'); }
+    else if(t==='reports'){ showView('reports'); }
+  });
+});
+document.getElementById('btnBackToSquad').addEventListener('click', ()=>showView('squad'));
+document.getElementById('btnBackToReports').addEventListener('click', ()=>showView('reports'));
+
+/* ---------------- Players: subscribe & render ---------------- */
+function subscribePlayers(){
+  if(unsubPlayers) unsubPlayers();
+  unsubPlayers = db.collection('players').onSnapshot(snap=>{
+    players = snap.docs.map(d=>({id:d.id, ...d.data()}))
+      .sort((a,b)=>(a.name||'').localeCompare(b.name||''));
+    renderSquad();
+    renderReportsPlayerSelect();
+    if(selectedPlayerId) renderPlayerHeader();
+  }, err=>{ console.error(err); });
+}
+
+function renderSquad(){
+  const grid = document.getElementById('squadGrid');
+  const empty = document.getElementById('squadEmpty');
+  if(!players.length){
+    grid.innerHTML=''; empty.style.display='block'; return;
+  }
+  empty.style.display='none';
+  grid.innerHTML = players.map(p=>{
+    const ents = entries.filter(e=>e.playerId===p.id); // only populated for selected player; squad card just shows static info
+    return `<div class="card player-card" data-id="${p.id}">
+      <div class="pc-top">
+        <div class="avatar">${escapeHtml(initials(p.name))}</div>
+        <div>
+          <div class="pc-name">${escapeHtml(p.name||'Unnamed')}</div>
+          <div class="pc-meta">${escapeHtml(p.position||'—')}${p.ageGroup? ' · '+escapeHtml(p.ageGroup):''}${p.squadNumber? ' · #'+escapeHtml(String(p.squadNumber)):''}</div>
+        </div>
+      </div>
+      <div class="pc-stats">
+        <div><b>${p.squadNumber? '#'+escapeHtml(String(p.squadNumber)) : '—'}</b>Squad no.</div>
+        <div><span class="badge ${p.active===false?'off':'on'}">${p.active===false?'Inactive':'Active'}</span></div>
+      </div>
+    </div>`;
+  }).join('');
+  grid.querySelectorAll('.player-card').forEach(el=>{
+    el.addEventListener('click', ()=> openPlayer(el.dataset.id));
+  });
+}
+
+document.getElementById('btnAddPlayer').addEventListener('click', ()=>openPlayerModal());
+
+function openPlayerModal(existing){
+  if(!canEdit && db){ toast('You have view-only access.'); return; }
+  const isEdit = !!existing;
+  const m = document.createElement('div');
+  m.className='modal-backdrop';
+  m.innerHTML = `<div class="modal">
+    <div class="modal-head"><h3>${isEdit?'Edit player':'Add player'}</h3><button class="close-x">×</button></div>
+    <div class="field"><label>Full name</label><input type="text" id="mpName" value="${isEdit?escapeHtml(existing.name||''):''}" placeholder="e.g. Jack Williams"></div>
+    <div class="row">
+      <div class="field"><label>Position</label><input type="text" id="mpPos" value="${isEdit?escapeHtml(existing.position||''):''}" placeholder="e.g. Centre midfield"></div>
+      <div class="field"><label>Squad number</label><input type="number" id="mpNum" value="${isEdit&&existing.squadNumber?existing.squadNumber:''}" min="1" max="99"></div>
+    </div>
+    <div class="field"><label>Age group</label><input type="text" id="mpAge" value="${isEdit?escapeHtml(existing.ageGroup||''):''}" placeholder="e.g. U12"></div>
+    <div class="field"><label>Notes (optional)</label><textarea id="mpNotes" placeholder="Parent contact, medical notes, etc.">${isEdit?escapeHtml(existing.notes||''):''}</textarea></div>
+    ${isEdit?`<div class="field"><label><input type="checkbox" id="mpActive" ${existing.active===false?'':'checked'}> Active in squad</label></div>`:''}
+    <div class="row" style="justify-content:flex-end;">
+      ${isEdit?'<button class="btn btn-danger" id="mpDelete">Delete</button>':''}
+      <button class="btn btn-primary" id="mpSave">${isEdit?'Save changes':'Add player'}</button>
+    </div>
+  </div>`;
+  document.body.appendChild(m);
+  m.querySelector('.close-x').addEventListener('click', ()=>m.remove());
+  m.addEventListener('click', e=>{ if(e.target===m) m.remove(); });
+
+  m.querySelector('#mpSave').addEventListener('click', async ()=>{
+    const name = m.querySelector('#mpName').value.trim();
+    if(!name){ toast('Please enter a name'); return; }
+    const data = {
+      name,
+      position: m.querySelector('#mpPos').value.trim(),
+      squadNumber: m.querySelector('#mpNum').value ? Number(m.querySelector('#mpNum').value) : null,
+      ageGroup: m.querySelector('#mpAge').value.trim(),
+      notes: m.querySelector('#mpNotes').value.trim(),
+    };
+    if(isEdit){
+      data.active = m.querySelector('#mpActive').checked;
+      try{ await db.doc('players/'+existing.id).update(data); toast('Player updated'); }
+      catch(e){ toast('Could not save — check your access'); }
+    } else {
+      data.active = true;
+      data.createdAt = Date.now();
+      data.createdBy = myId || null;
+      try{
+        const ref = db.collection('players').doc();
+        await ref.set(data);
+        toast('Player added');
+      }catch(e){ toast('Could not save — check your access'); }
+    }
+    m.remove();
+  });
+
+  if(isEdit){
+    m.querySelector('#mpDelete').addEventListener('click', async ()=>{
+      if(!confirm('Delete '+existing.name+'? This removes their player record (monthly reviews are kept).')) return;
+      try{ await db.doc('players/'+existing.id).delete(); toast('Player removed'); showView('squad'); }
+      catch(e){ toast('Could not delete'); }
+      m.remove();
+    });
+  }
+}
+
+/* ---------------- Player detail ---------------- */
+function openPlayer(id){
+  selectedPlayerId = id;
+  document.getElementById('playerTabBtn').style.display = 'inline-flex';
+  showView('player');
+  renderPlayerHeader();
+  document.getElementById('efMonth').value = currentMonthISO();
+  subscribePlayerData(id);
+}
+
+function getPlayer(id){ return players.find(p=>p.id===id); }
+
+function renderPlayerHeader(){
+  const p = getPlayer(selectedPlayerId);
+  const el = document.getElementById('pdHeader');
+  if(!p){ el.innerHTML = '<div class="small-muted">Player not found.</div>'; return; }
+  el.innerHTML = `
+    <div class="pd-avatar">${escapeHtml(initials(p.name))}</div>
+    <div style="flex:1;min-width:150px;">
+      <div class="pd-name">${escapeHtml(p.name)}</div>
+      <div class="pd-meta">${escapeHtml(p.position||'—')}${p.ageGroup?' · '+escapeHtml(p.ageGroup):''}${p.squadNumber?' · #'+escapeHtml(String(p.squadNumber)):''}</div>
+    </div>
+    <button class="btn btn-outline btn-sm no-print" id="btnEditPlayer">Edit</button>
+  `;
+  document.getElementById('btnEditPlayer').addEventListener('click', ()=>openPlayerModal(p));
+}
+
+function buildEntryRatingFields(){
+  const wrap = document.getElementById('entryRatingFields');
+  wrap.innerHTML = CATS.map(c=>`
+    <div class="field">
+      <label>${c.label}</label>
+      <div class="rating-scale" data-cat="${c.key}">
+        ${[1,2,3,4,5].map(n=>`<button type="button" data-val="${n}">${n}</button>`).join('')}
+      </div>
+    </div>
+  `).join('');
+  wrap.querySelectorAll('.rating-scale').forEach(rs=>{
+    rs.querySelectorAll('button').forEach(b=>{
+      b.addEventListener('click', ()=>{
+        rs.querySelectorAll('button').forEach(x=>x.classList.remove('sel'));
+        b.classList.add('sel');
+      });
+    });
+  });
+}
+
+function entryDocId(playerId, month){ return playerId+'_'+month; }
+
+function setRatingSelections(ratings){
+  document.querySelectorAll('.rating-scale').forEach(rs=>{
+    const key = rs.dataset.cat;
+    rs.querySelectorAll('button').forEach(b=>{
+      b.classList.toggle('sel', ratings && ratings[key]===Number(b.dataset.val));
+    });
+  });
+}
+
+function checkExistingMonthEntry(){
+  const month = document.getElementById('efMonth').value;
+  const existing = entries.find(en=>en.month===month);
+  const noteEl = document.getElementById('efExistingNote');
+  if(existing){
+    document.getElementById('efNotes').value = existing.notes||'';
+    setRatingSelections(existing);
+    document.getElementById('efSubmitBtn').textContent = 'Update monthly review';
+    document.getElementById('efCancelEdit').style.display = 'inline-flex';
+    noteEl.style.display = 'block';
+    noteEl.textContent = 'Editing the existing review for '+fmtMonth(month)+'.';
+  } else {
+    document.getElementById('efNotes').value='';
+    setRatingSelections(null);
+    document.getElementById('efSubmitBtn').textContent = 'Save monthly review';
+    document.getElementById('efCancelEdit').style.display = 'none';
+    noteEl.style.display = 'none';
+  }
+}
+document.getElementById('efMonth').addEventListener('change', checkExistingMonthEntry);
+document.getElementById('efCancelEdit').addEventListener('click', ()=>{
+  document.getElementById('efMonth').value = currentMonthISO();
+  checkExistingMonthEntry();
+});
+
+document.getElementById('entryForm').addEventListener('submit', async (e)=>{
+  e.preventDefault();
+  if(!db){ toast('Not connected'); return; }
+  if(!canEdit){ toast('You have view-only access.'); return; }
+  const month = document.getElementById('efMonth').value || currentMonthISO();
+  const notes = document.getElementById('efNotes').value.trim();
+  const ratings = {};
+  let any = false;
+  CATS.forEach(c=>{
+    const sel = document.querySelector(`.rating-scale[data-cat="${c.key}"] button.sel`);
+    if(sel){ ratings[c.key] = Number(sel.dataset.val); any = true; }
+  });
+  if(!any){ toast('Rate at least one category'); return; }
+  const existing = entries.find(en=>en.month===month);
+  try{
+    const id = entryDocId(selectedPlayerId, month);
+    await db.doc('entries/'+id).set({
+      playerId: selectedPlayerId,
+      month, notes, ...ratings,
+      coachId: myId || null,
+      createdAt: existing ? (existing.createdAt||Date.now()) : Date.now(),
+      updatedAt: Date.now()
+    });
+    toast(existing ? 'Monthly review updated' : 'Monthly review saved');
+    document.getElementById('efMonth').value = currentMonthISO();
+    checkExistingMonthEntry();
+  }catch(err){ toast('Could not save — check your access'); }
+});
+
+function subscribePlayerData(playerId){
+  if(unsubEntries) unsubEntries();
+  if(unsubGoals) unsubGoals();
+  entries = []; goals = [];
+  if(!db){ renderEntries(); renderGoals(); renderPlayerRadar(); return; }
+  unsubEntries = db.collection('entries').where('playerId','==',playerId).onSnapshot(snap=>{
+    entries = snap.docs.map(d=>({id:d.id, ...d.data()})).sort((a,b)=>(b.month||'').localeCompare(a.month||''));
+    renderEntries(); renderPlayerRadar(); resolveCoachNames(entries, 'entryList');
+    checkExistingMonthEntry();
+  }, err=>{ console.error(err); renderEntries(); });
+  unsubGoals = db.collection('goals').where('playerId','==',playerId).onSnapshot(snap=>{
+    goals = snap.docs.map(d=>({id:d.id, ...d.data()})).sort((a,b)=>(a.status==='open'?0:1)-(b.status==='open'?0:1) || (b.createdAt||0)-(a.createdAt||0));
+    renderGoals();
+  }, err=>{ console.error(err); renderGoals(); });
+}
+
+function renderEntries(){
+  const list = document.getElementById('entryList');
+  const empty = document.getElementById('entryEmpty');
+  document.getElementById('entryCountHint').textContent = entries.length ? `(${entries.length} month${entries.length===1?'':'s'} logged)` : '';
+  if(!entries.length){ list.innerHTML=''; empty.style.display='block'; return; }
+  empty.style.display='none';
+  list.innerHTML = entries.map(e=>`
+    <div class="entry-row" data-id="${e.id}" data-month="${e.month}">
+      <div class="erow-top">
+        <div class="erow-date">${fmtMonth(e.month)}</div>
+        <div class="erow-actions no-print">
+          <button class="icon-btn btn-edit" title="Edit">✎</button>
+          <button class="icon-btn btn-del" title="Delete">🗑</button>
+        </div>
+      </div>
+      <div class="erow-ratings">
+        ${CATS.filter(c=>e[c.key]!=null).map(c=>`<span class="pill">${c.label} ${e[c.key]}/5</span>`).join('')}
+      </div>
+      ${e.notes?`<div class="erow-notes">${escapeHtml(e.notes)}</div>`:''}
+      <div class="erow-coach" data-coach="${e.coachId||''}">Logged by <span class="coach-name">Coach</span></div>
+    </div>
+  `).join('');
+  list.querySelectorAll('.entry-row').forEach(row=>{
+    row.querySelector('.btn-edit').addEventListener('click', ()=>{
+      if(!canEdit){ toast('View-only access'); return; }
+      document.getElementById('efMonth').value = row.dataset.month;
+      checkExistingMonthEntry();
+      document.getElementById('entryForm').scrollIntoView({behavior:'smooth', block:'center'});
+    });
+    row.querySelector('.btn-del').addEventListener('click', async ()=>{
+      if(!canEdit){ toast('View-only access'); return; }
+      if(!confirm('Delete this monthly review?')) return;
+      try{ await db.doc('entries/'+row.dataset.id).delete(); }catch(e){ toast('Could not delete'); }
+    });
+  });
+}
+
+function renderPlayerRadar(){
+  const latest = entries[0];
+  const seasonAvg = {};
+  CATS.forEach(c=>{
+    const vals = entries.map(e=>e[c.key]).filter(v=>v!=null);
+    seasonAvg[c.key] = vals.length ? avg(vals) : 0;
+  });
+  const series = [];
+  if(entries.length){
+    series.push({label:'Season avg', color:'#111213', values: CATS.map(c=>seasonAvg[c.key]), fill:'rgba(17,18,19,.10)'});
+  }
+  if(latest){
+    series.push({label:fmtMonth(latest.month), color:'#a4133c', values: CATS.map(c=>latest[c.key]||0), fill:'rgba(164,19,60,.18)'});
+  }
+  const wrap = document.getElementById('playerRadarWrap');
+  if(!entries.length){
+    wrap.innerHTML = '<div class="empty"><span class="big">📊</span>Log a monthly review to see the ability profile.</div>';
+  } else {
+    wrap.innerHTML = renderRadarSVG(series, 230) + legendHTML(series);
+  }
+  const tiles = document.getElementById('playerStatTiles');
+  tiles.innerHTML = `
+    <div class="stat-tile"><div class="n">${entries.length}</div><div class="l">Months logged</div></div>
+    <div class="stat-tile"><div class="n">${goals.filter(g=>g.status==='achieved').length}/${goals.length}</div><div class="l">Goals met</div></div>
+    <div class="stat-tile"><div class="n">${entries.length? round1(avg(CATS.flatMap(c=>entries.map(e=>e[c.key]).filter(v=>v!=null)))) : '—'}</div><div class="l">Avg rating</div></div>
+  `;
+}
+
+/* ---------------- Goals ---------------- */
+document.getElementById('btnAddGoal').addEventListener('click', ()=>{
+  if(!canEdit && db){ toast('View-only access'); return; }
+  const m = document.createElement('div');
+  m.className='modal-backdrop';
+  m.innerHTML = `<div class="modal">
+    <div class="modal-head"><h3>Add goal</h3><button class="close-x">×</button></div>
+    <div class="field"><label>Goal</label><textarea id="mgText" placeholder="e.g. Improve left-foot passing accuracy in tight spaces"></textarea></div>
+    <div class="field"><label>Target date (optional)</label><input type="date" id="mgDate"></div>
+    <div class="row" style="justify-content:flex-end;"><button class="btn btn-primary" id="mgSave">Add goal</button></div>
+  </div>`;
+  document.body.appendChild(m);
+  m.querySelector('.close-x').addEventListener('click', ()=>m.remove());
+  m.addEventListener('click', e=>{ if(e.target===m) m.remove(); });
+  m.querySelector('#mgSave').addEventListener('click', async ()=>{
+    const text = m.querySelector('#mgText').value.trim();
+    if(!text){ toast('Enter a goal'); return; }
+    try{
+      const ref = db.collection('goals').doc();
+      await ref.set({
+        playerId: selectedPlayerId, text,
+        targetDate: m.querySelector('#mgDate').value || null,
+        status:'open', coachId: myId||null, createdAt: Date.now()
+      });
+      toast('Goal added');
+    }catch(e){ toast('Could not save'); }
+    m.remove();
+  });
+});
+
+function renderGoals(){
+  const list = document.getElementById('goalList');
+  const empty = document.getElementById('goalEmpty');
+  if(!goals.length){ list.innerHTML=''; empty.style.display='block'; return; }
+  empty.style.display='none';
+  list.innerHTML = goals.map(g=>`
+    <div class="goal-row" data-id="${g.id}">
+      <div class="goal-check ${g.status==='achieved'?'achieved':g.status==='dropped'?'dropped':''}" data-action="toggle">${g.status==='achieved'?'✓':g.status==='dropped'?'✕':''}</div>
+      <div style="flex:1;">
+        <div class="goal-text ${g.status!=='open'?'done':''}">${escapeHtml(g.text)}</div>
+        <div class="goal-sub">${g.targetDate?'Target: '+fmtDate(g.targetDate)+' · ':''}${g.status==='achieved'?'Achieved':g.status==='dropped'?'Dropped':'In progress'}</div>
+      </div>
+      <button class="icon-btn btn-del-goal no-print" title="Delete">🗑</button>
+    </div>
+  `).join('');
+  list.querySelectorAll('.goal-row').forEach(row=>{
+    row.querySelector('[data-action="toggle"]').addEventListener('click', async ()=>{
+      if(!canEdit){ toast('View-only access'); return; }
+      const g = goals.find(x=>x.id===row.dataset.id);
+      const order = ['open','achieved','dropped'];
+      const next = order[(order.indexOf(g.status)+1)%3];
+      try{ await db.doc('goals/'+g.id).update({status: next, completedAt: next==='achieved'?Date.now():null}); }
+      catch(e){ toast('Could not update'); }
+    });
+    row.querySelector('.btn-del-goal').addEventListener('click', async ()=>{
+      if(!canEdit){ toast('View-only access'); return; }
+      if(!confirm('Delete this goal?')) return;
+      try{ await db.doc('goals/'+row.dataset.id).delete(); }catch(e){ toast('Could not delete'); }
+    });
+  });
+}
+
+/* ---------------- Coach name resolution ---------------- */
+async function resolveCoachNames(items, listElId){
+  if(!userCap) return;
+  const ids = [...new Set(items.map(i=>i.coachId).filter(Boolean))];
+  if(!ids.length) return;
+  try{
+    const profiles = await userCap.profiles(ids);
+    const listEl = document.getElementById(listElId);
+    if(!listEl) return;
+    listEl.querySelectorAll('[data-coach]').forEach(el=>{
+      const id = el.dataset.coach;
+      if(!id) return;
+      const name = (profiles[id] && profiles[id].name) || 'Coach';
+      const span = el.querySelector('.coach-name');
+      if(span) span.textContent = name;
+    });
+  }catch(e){}
+}
+
+/* ---------------- Radar chart renderer (shared) ---------------- */
+function renderRadarSVG(series, size){
+  size = size || 240;
+  const cx = size/2, cy = size/2 - 6, R = size*0.36;
+  const n = CATS.length;
+  const angle = i => (-Math.PI/2) + i*(2*Math.PI/n);
+  const ringLevels = [1,2,3,4,5];
+  const pt = (i, val) => {
+    const r = (val/5) * R;
+    return [cx + r*Math.cos(angle(i)), cy + r*Math.sin(angle(i))];
+  };
+  let svg = `<svg viewBox="0 0 ${size} ${size+26}" width="100%" style="max-width:300px;">`;
+  // grid rings
+  ringLevels.forEach(lvl=>{
+    const pts = CATS.map((c,i)=>pt(i,lvl).join(',')).join(' ');
+    svg += `<polygon points="${pts}" fill="none" stroke="#e7e2dd" stroke-width="1"/>`;
+  });
+  // spokes
+  CATS.forEach((c,i)=>{
+    const [x,y] = pt(i,5);
+    svg += `<line x1="${cx}" y1="${cy}" x2="${x}" y2="${y}" stroke="#e7e2dd" stroke-width="1"/>`;
+  });
+  // labels
+  CATS.forEach((c,i)=>{
+    const [x,y] = pt(i, 5.9);
+    svg += `<text x="${x}" y="${y}" font-size="10.5" font-weight="700" fill="#6b6560" text-anchor="middle" dominant-baseline="middle">${escapeHtml(c.label)}</text>`;
+  });
+  // series polygons
+  series.forEach(s=>{
+    const pts = CATS.map((c,i)=>pt(i, s.values[i]||0).join(',')).join(' ');
+    svg += `<polygon points="${pts}" fill="${s.fill||'rgba(164,19,60,.18)'}" stroke="${s.color||'#a4133c'}" stroke-width="2"/>`;
+    CATS.forEach((c,i)=>{
+      const [x,y] = pt(i, s.values[i]||0);
+      svg += `<circle cx="${x}" cy="${y}" r="2.6" fill="${s.color||'#a4133c'}"/>`;
+    });
+  });
+  svg += `</svg>`;
+  return svg;
+}
+function legendHTML(series){
+  if(!series.length) return '';
+  return `<div class="radar-legend">${series.map(s=>`<span><span class="swatch" style="background:${s.color}"></span>${escapeHtml(s.label)}</span>`).join('')}</div>`;
+}
+
+/* ---------------- Reports: list + generation ---------------- */
+function subscribeReports(){
+  if(unsubReports) unsubReports();
+  unsubReports = db.collection('reports').onSnapshot(snap=>{
+    reports = snap.docs.map(d=>({id:d.id, ...d.data()})).sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
+    renderReportList();
+  }, err=>console.error(err));
+}
+
+function renderReportsPlayerSelect(){
+  const sel = document.getElementById('repPlayerSelect');
+  const cur = sel.value;
+  sel.innerHTML = players.map(p=>`<option value="${p.id}">${escapeHtml(p.name)}</option>`).join('') || '<option value="">No players yet</option>';
+  if(cur) sel.value = cur;
+}
+
+function renderReportList(){
+  const list = document.getElementById('reportList');
+  const empty = document.getElementById('reportEmpty');
+  if(!reports.length){ list.innerHTML=''; empty.style.display='block'; return; }
+  empty.style.display='none';
+  list.innerHTML = reports.map(r=>{
+    const p = getPlayer(r.playerId);
+    return `<div class="report-list-row" data-id="${r.id}">
+      <div>
+        <div class="rl-name">${escapeHtml(p? p.name : 'Unknown player')}</div>
+        <div class="rl-meta">${escapeHtml(r.season||'')} ${r.periodFrom?'· '+fmtMonth(r.periodFrom)+' – '+fmtMonth(r.periodTo):''}</div>
+      </div>
+      <button class="btn btn-outline btn-sm">Open</button>
+    </div>`;
+  }).join('');
+  list.querySelectorAll('.report-list-row').forEach(row=>{
+    row.addEventListener('click', ()=>openReport(row.dataset.id));
+  });
+}
+
+document.getElementById('btnGenerateReport').addEventListener('click', async ()=>{
+  const playerId = document.getElementById('repPlayerSelect').value;
+  if(!playerId){ toast('Add a player first'); return; }
+  const season = document.getElementById('repSeasonLabel').value.trim() || 'Season report';
+  const from = document.getElementById('repFrom').value || '0000-01';
+  const to = document.getElementById('repTo').value || '9999-12';
+
+  if(!db){ toast('Not connected'); return; }
+  let snap;
+  try{
+    snap = await db.collection('entries').where('playerId','==',playerId).get();
+  }catch(e){ toast('Could not load monthly reviews'); return; }
+  const allEntries = snap.docs.map(d=>({id:d.id, ...d.data()}));
+  const periodEntries = allEntries.filter(e=> e.month >= from && e.month <= to)
+    .sort((a,b)=>(a.month||'').localeCompare(b.month||''));
+
+  let gsnap;
+  try{ gsnap = await db.collection('goals').where('playerId','==',playerId).get(); }catch(e){ gsnap = {docs:[]}; }
+  const allGoals = gsnap.docs.map(d=>({id:d.id, ...d.data()}));
+
+  pendingReportData = {
+    playerId, season,
+    periodFrom: document.getElementById('repFrom').value || null,
+    periodTo: document.getElementById('repTo').value || null,
+    entries: periodEntries,
+    goals: allGoals
+  };
+  currentReportId = null;
+  renderReportDoc(pendingReportData, {strengths:'', areas:'', summary:''});
+  showView('reportdoc');
+});
+
+async function openReport(id){
+  const r = reports.find(x=>x.id===id);
+  if(!r) return;
+  currentReportId = id;
+  let snap;
+  try{ snap = await db.collection('entries').where('playerId','==',r.playerId).get(); }catch(e){ snap={docs:[]}; }
+  const allEntries = snap.docs.map(d=>({id:d.id, ...d.data()}));
+  const from = r.periodFrom || '0000-01', to = r.periodTo || '9999-12';
+  const periodEntries = allEntries.filter(e=> e.month >= from && e.month <= to).sort((a,b)=>(a.month||'').localeCompare(b.month||''));
+  let gsnap;
+  try{ gsnap = await db.collection('goals').where('playerId','==',r.playerId).get(); }catch(e){ gsnap={docs:[]}; }
+  const allGoals = gsnap.docs.map(d=>({id:d.id, ...d.data()}));
+
+  pendingReportData = { playerId: r.playerId, season: r.season, periodFrom: r.periodFrom, periodTo: r.periodTo, entries: periodEntries, goals: allGoals };
+  renderReportDoc(pendingReportData, {strengths: r.strengths||'', areas: r.areasToImprove||'', summary: r.summary||''}, r);
+  showView('reportdoc');
+}
+
+function renderReportDoc(data, text, existingReport){
+  const p = getPlayer(data.playerId) || {name:'Player'};
+  document.getElementById('rdPlayerName').textContent = p.name;
+  document.getElementById('rdSeasonMeta').textContent = data.season + (data.periodFrom ? ` · ${fmtMonth(data.periodFrom)} – ${fmtMonth(data.periodTo)}` : '');
+
+  const catAvg = {};
+  CATS.forEach(c=>{
+    const vals = data.entries.map(e=>e[c.key]).filter(v=>v!=null);
+    catAvg[c.key] = vals.length ? avg(vals) : 0;
+  });
+
+  // radar: first-half vs second-half of period to show progression, if enough data
+  let series;
+  if(data.entries.length >= 4){
+    const mid = Math.floor(data.entries.length/2);
+    const early = data.entries.slice(0, mid);
+    const late = data.entries.slice(mid);
+    const earlyAvg = CATS.map(c=>{ const v = early.map(e=>e[c.key]).filter(x=>x!=null); return v.length?avg(v):0; });
+    const lateAvg = CATS.map(c=>{ const v = late.map(e=>e[c.key]).filter(x=>x!=null); return v.length?avg(v):0; });
+    series = [
+      {label:'Start of period', color:'#6b6560', values: earlyAvg, fill:'rgba(107,101,96,.12)'},
+      {label:'End of period', color:'#a4133c', values: lateAvg, fill:'rgba(164,19,60,.20)'}
+    ];
+  } else if(data.entries.length){
+    series = [{label:'Period average', color:'#a4133c', values: CATS.map(c=>catAvg[c.key]), fill:'rgba(164,19,60,.18)'}];
+  } else {
+    series = [];
+  }
+  const radarWrap = document.getElementById('rdRadarWrap');
+  radarWrap.innerHTML = data.entries.length ? (renderRadarSVG(series,220)+legendHTML(series)) : '<div class="empty" style="padding:16px;"><span class="big">📊</span>No monthly reviews logged in this period.</div>';
+
+  // bars
+  document.getElementById('rdBars').innerHTML = CATS.map(c=>`
+    <div class="bar-row">
+      <div class="bl">${c.label}</div>
+      <div class="bar-track"><div class="bar-fill" style="width:${(catAvg[c.key]/5*100)}%"></div></div>
+      <div class="bar-val">${catAvg[c.key]?round1(catAvg[c.key]):'—'}</div>
+    </div>
+  `).join('');
+
+  const achieved = data.goals.filter(g=>g.status==='achieved').length;
+  document.getElementById('rdStatTiles').innerHTML = `
+    <div class="stat-tile"><div class="n">${data.entries.length}</div><div class="l">Months logged</div></div>
+    <div class="stat-tile"><div class="n">${achieved}/${data.goals.length}</div><div class="l">Goals achieved</div></div>
+    <div class="stat-tile"><div class="n">${data.entries.length? round1(avg(CATS.flatMap(c=>data.entries.map(e=>e[c.key]).filter(v=>v!=null)))) : '—'}</div><div class="l">Overall avg</div></div>
+  `;
+
+  document.getElementById('rdGoals').innerHTML = data.goals.length ? data.goals.map(g=>`
+    <div class="goal-row">
+      <div class="goal-check ${g.status==='achieved'?'achieved':g.status==='dropped'?'dropped':''}">${g.status==='achieved'?'✓':g.status==='dropped'?'✕':''}</div>
+      <div><div class="goal-text ${g.status!=='open'?'done':''}">${escapeHtml(g.text)}</div><div class="goal-sub">${g.status==='achieved'?'Achieved':g.status==='dropped'?'Dropped':'In progress'}</div></div>
+    </div>`).join('') : '<div class="small-muted">No goals recorded.</div>';
+
+  document.getElementById('rdEntries').innerHTML = data.entries.length ? data.entries.slice().reverse().map(e=>`
+    <div class="entry-row">
+      <div class="erow-top"><div class="erow-date">${fmtMonth(e.month)}</div></div>
+      <div class="erow-ratings">${CATS.filter(c=>e[c.key]!=null).map(c=>`<span class="pill">${c.label} ${e[c.key]}/5</span>`).join('')}</div>
+      ${e.notes?`<div class="erow-notes">${escapeHtml(e.notes)}</div>`:''}
+    </div>`).join('') : '<div class="small-muted">No monthly reviews in this period.</div>';
+
+  document.getElementById('rdStrengths').value = text.strengths;
+  document.getElementById('rdAreas').value = text.areas;
+  document.getElementById('rdSummary').value = text.summary;
+  document.getElementById('rdStrengthsPrint').textContent = text.strengths || '—';
+  document.getElementById('rdAreasPrint').textContent = text.areas || '—';
+  document.getElementById('rdSummaryPrint').textContent = text.summary || '—';
+
+  document.getElementById('rdCoachName').textContent = (existingReport ? '' : 'Prepared by ') + myName;
+  document.getElementById('rdDate').textContent = fmtDate(todayISO());
+
+  document.getElementById('btnDeleteReport').style.display = existingReport ? 'inline-flex' : 'none';
+}
+
+document.getElementById('btnSaveReport').addEventListener('click', async ()=>{
+  if(!pendingReportData){ return; }
+  if(!canEdit){ toast('View-only access'); return; }
+  const payload = {
+    playerId: pendingReportData.playerId,
+    season: pendingReportData.season,
+    periodFrom: pendingReportData.periodFrom,
+    periodTo: pendingReportData.periodTo,
+    strengths: document.getElementById('rdStrengths').value.trim(),
+    areasToImprove: document.getElementById('rdAreas').value.trim(),
+    summary: document.getElementById('rdSummary').value.trim(),
+    coachId: myId || null,
+    updatedAt: Date.now()
+  };
+  try{
+    if(currentReportId){
+      await db.doc('reports/'+currentReportId).update(payload);
+      toast('Report updated');
+    } else {
+      payload.createdAt = Date.now();
+      const ref = db.collection('reports').doc();
+      await ref.set(payload);
+      currentReportId = ref.id;
+      toast('Report saved');
+    }
+  }catch(e){ toast('Could not save report'); }
+});
+
+document.getElementById('btnDeleteReport').addEventListener('click', async ()=>{
+  if(!currentReportId) return;
+  if(!confirm('Delete this report?')) return;
+  try{ await db.doc('reports/'+currentReportId).delete(); toast('Report deleted'); showView('reports'); }
+  catch(e){ toast('Could not delete'); }
+});
+
+document.getElementById('btnPrintReport').addEventListener('click', ()=>{
+  document.getElementById('rdStrengthsPrint').textContent = document.getElementById('rdStrengths').value.trim() || '—';
+  document.getElementById('rdAreasPrint').textContent = document.getElementById('rdAreas').value.trim() || '—';
+  document.getElementById('rdSummaryPrint').textContent = document.getElementById('rdSummary').value.trim() || '—';
+  window.print();
+});
+</script>
+</body>
+</html>
